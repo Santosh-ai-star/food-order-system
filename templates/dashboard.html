@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,25 +13,28 @@
 
     <header class="header dashboard-header">
 
-        <div class="logo">
-            <a href="/">
-                <img src="/images/icon.webp" alt="Texas Logo">
-            </a>
-        </div>
-
         <div class="contents">
             <h2>Texas Food Order</h2>
-
-            <form action="/logout" method="POST">
-                <button type="submit" class="logout-button">
-                    Logout
-                </button>
-            </form>
         </div>
 
     </header>
 
-    <main class="dashboard">
+    <div class="layout">
+
+    <aside class="sidebar">
+        <nav aria-label="Dashboard">
+            <a href="#top">Dashboard</a>
+            <a href="#menu">Food menu</a>
+            <a href="#orders">My orders <span class="count">{{ orders|length }}</span></a>
+            <a href="/">Home page</a>
+        </nav>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-button">Logout</button>
+        </form>
+    </aside>
+
+    <main class="dashboard" id="top">
 
         <h1>Hello, {{ user_name }}!</h1>
 
@@ -46,7 +48,13 @@
             </p>
         {% endif %}
 
-        <h2 class="section-heading">Our Food Menu</h2>
+        <div class="stats">
+            <div><span>Orders placed</span><strong>{{ orders|length }}</strong></div>
+            <div><span>Items ordered</span><strong>{{ orders|sum(attribute='quantity') }}</strong></div>
+            <div><span>Total spent</span><strong>Rs. {{ "%.2f"|format(orders|sum(attribute='total_price')) }}</strong></div>
+        </div>
+
+        <h2 class="section-heading" id="menu">Our Food Menu</h2>
 
         <div class="food-grid">
 
@@ -98,7 +106,7 @@
 
         </div>
 
-        <h2 class="section-heading">My Orders</h2>
+        <h2 class="section-heading" id="orders">My Orders</h2>
 
         {% if orders %}
 
@@ -145,6 +153,8 @@
         {% endif %}
 
     </main>
+
+    </div>
 
 </body>
 </html>
