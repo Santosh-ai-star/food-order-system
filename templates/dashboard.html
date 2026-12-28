@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | Texas Food Order</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <header class="header dashboard-header">
+
+        <div class="logo">
+            <a href="/">
+                <img src="/images/icon.webp" alt="Texas Logo">
+            </a>
+        </div>
+
+        <div class="contents">
+            <h2>Texas Food Order</h2>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    Logout
+                </button>
+            </form>
+        </div>
+
+    </header>
+
+    <main class="dashboard">
+
+        <h1>Hello, {{ user_name }}!</h1>
+
+        <p class="subtitle">
+            Welcome to your food ordering dashboard.
+        </p>
+
+        {% if request.query_params.get('ordered') %}
+            <p class="success-message">
+                Your order has been placed successfully!
+            </p>
+        {% endif %}
+
+        <h2 class="section-heading">Our Food Menu</h2>
+
+        <div class="food-grid">
+
+            {% for food in food_items %}
+
+            <div class="food-card">
+
+                <div class="food-emoji">
+                    {{ food.emoji }}
+                </div>
+
+                <h3>{{ food.name }}</h3>
+
+                <p>{{ food.description }}</p>
+
+                <h3 class="food-price">
+                    Rs. {{ food.price }}
+                </h3>
+
+                <form action="/order" method="POST">
+
+                    <input
+                        type="hidden"
+                        name="food_id"
+                        value="{{ food.id }}"
+                    >
+
+                    <label>Quantity</label>
+
+                    <input
+                        class="quantity-input"
+                        type="number"
+                        name="quantity"
+                        value="1"
+                        min="1"
+                        max="20"
+                        required
+                    >
+
+                    <button type="submit" class="form-button">
+                        Order Now
+                    </button>
+
+                </form>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <h2 class="section-heading">My Orders</h2>
+
+        {% if orders %}
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Food Name</th>
+                        <th>Quantity</th>
+                        <th>Total Price</th>
+                        <th>Order Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for order in orders %}
+
+                    <tr>
+                        <td>{{ order.id }}</td>
+                        <td>{{ order.food_name }}</td>
+                        <td>{{ order.quantity }}</td>
+                        <td>Rs. {{ "%.2f"|format(order.total_price) }}</td>
+                        <td>{{ order.order_date }}</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+            <p class="empty-message">
+                You have not placed any orders yet.
+            </p>
+
+        {% endif %}
+
+    </main>
+
+</body>
+</html>
