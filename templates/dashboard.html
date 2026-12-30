@@ -3,158 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Dashboard | Texas Food Order</title>
-
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
 </head>
-
-<body>
-
+<body {% if is_admin %}class="admin"{% endif %}>
     <header class="header dashboard-header">
-
-        <div class="contents">
-            <h2>Texas Food Order</h2>
-        </div>
-
+        <div class="contents"><h2>Texas Food Order</h2></div>
+        <span class="role-badge">{{ "ADMIN PANEL" if is_admin else "CUSTOMER" }}</span>
     </header>
 
     <div class="layout">
+        <aside class="sidebar">
+            <nav aria-label="Main">
+                {% if is_admin %}
+                <a href="/dashboard" aria-current="page">Admin Dashboard</a>
+                <a href="/users">All Users</a>
+                <a href="/orders">All Orders</a>
+                <a href="/tokens">All Tokens</a>
+                <a href="/">Home page</a>
+                {% else %}
+                <a href="/dashboard" aria-current="page">My Dashboard</a>
+                <a href="/users">My Profile</a>
+                <a href="/orders">My Orders</a>
+                <a href="/menu">Food Menu</a>
+                <a href="/tokens">My Tokens</a>
+                <a href="/">Home page</a>
+                {% endif %}
+            </nav>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </aside>
 
-    <aside class="sidebar">
-        <nav aria-label="Dashboard">
-            <a href="#top">Dashboard</a>
-            <a href="#menu">Food menu</a>
-            <a href="#orders">My orders <span class="count">{{ orders|length }}</span></a>
-            <a href="/">Home page</a>
-        </nav>
-
-        <form action="/logout" method="POST">
-            <button type="submit" class="logout-button">Logout</button>
-        </form>
-    </aside>
-
-    <main class="dashboard" id="top">
-
-        <h1>Hello, {{ user_name }}!</h1>
-
-        <p class="subtitle">
-            Welcome to your food ordering dashboard.
-        </p>
-
-        {% if request.query_params.get('ordered') %}
-            <p class="success-message">
-                Your order has been placed successfully!
+        <main class="dashboard">
+            <h1>{{ "Admin Dashboard" if is_admin else "My Dashboard" }}</h1>
+            <p class="subtitle">
+                Hello, {{ user_name }}.
+                {{ "All customers’ orders (admin view)." if is_admin else "Here are your orders over time." }}
             </p>
-        {% endif %}
 
-        <div class="stats">
-            <div><span>Orders placed</span><strong>{{ orders|length }}</strong></div>
-            <div><span>Items ordered</span><strong>{{ orders|sum(attribute='quantity') }}</strong></div>
-            <div><span>Total spent</span><strong>Rs. {{ "%.2f"|format(orders|sum(attribute='total_price')) }}</strong></div>
-        </div>
-
-        <h2 class="section-heading" id="menu">Our Food Menu</h2>
-
-        <div class="food-grid">
-
-            {% for food in food_items %}
-
-            <div class="food-card">
-
-                <div class="food-emoji">
-                    {{ food.emoji }}
-                </div>
-
-                <h3>{{ food.name }}</h3>
-
-                <p>{{ food.description }}</p>
-
-                <h3 class="food-price">
-                    Rs. {{ food.price }}
-                </h3>
-
-                <form action="/order" method="POST">
-
-                    <input
-                        type="hidden"
-                        name="food_id"
-                        value="{{ food.id }}"
-                    >
-
-                    <label>Quantity</label>
-
-                    <input
-                        class="quantity-input"
-                        type="number"
-                        name="quantity"
-                        value="1"
-                        min="1"
-                        max="20"
-                        required
-                    >
-
-                    <button type="submit" class="form-button">
-                        Order Now
-                    </button>
-
-                </form>
-
+            <div class="stats">
+                <div><span>Orders placed</span><strong>{{ orders|length }}</strong></div>
+                <div><span>Items ordered</span><strong>{{ orders|sum(attribute='quantity') }}</strong></div>
+                <div><span>Total amount</span><strong>Rs. {{ "%.2f"|format(orders|sum(attribute='total_price')) }}</strong></div>
             </div>
 
-            {% endfor %}
-
-        </div>
-
-        <h2 class="section-heading" id="orders">My Orders</h2>
-
-        {% if orders %}
-
-        <div class="table-container">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Food Name</th>
-                        <th>Quantity</th>
-                        <th>Total Price</th>
-                        <th>Order Date</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for order in orders %}
-
-                    <tr>
-                        <td>{{ order.id }}</td>
-                        <td>{{ order.food_name }}</td>
-                        <td>{{ order.quantity }}</td>
-                        <td>Rs. {{ "%.2f"|format(order.total_price) }}</td>
-                        <td>{{ order.order_date }}</td>
-                    </tr>
-
+            <div class="chart-card">
+                <div class="tabs">
+                    <a href="/dashboard?period=weekly" {% if period == "weekly" %}aria-current="true"{% endif %}>Weekly</a>
+                    <a href="/dashboard?period=monthly" {% if period == "monthly" %}aria-current="true"{% endif %}>Monthly</a>
+                </div>
+                <p>Orders per {{ "week (last 8 weeks, by start date)" if period == "weekly" else "month (last 6 months)" }}</p>
+                <div class="chart">
+                    {% for bar in chart %}
+                    <div class="bar-col" title="Rs. {{ bar.total|int }}">
+                        <strong>{{ bar.count }}</strong>
+                        <div class="bar" style="height: {{ bar.height }}%"></div>
+                        <span>{{ bar.label }}</span>
+                    </div>
                     {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        {% else %}
-
-            <p class="empty-message">
-                You have not placed any orders yet.
-            </p>
-
-        {% endif %}
-
-    </main>
-
+                </div>
+            </div>
+        </main>
     </div>
-
 </body>
 </html>

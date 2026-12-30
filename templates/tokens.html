@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tokens | Texas Food Order</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+</head>
+<body {% if is_admin %}class="admin"{% endif %}>
+    <header class="header dashboard-header">
+        <div class="contents"><h2>Texas Food Order</h2></div>
+        <span class="role-badge">{{ "ADMIN PANEL" if is_admin else "CUSTOMER" }}</span>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <nav aria-label="Main">
+                {% if is_admin %}
+                <a href="/dashboard">Admin Dashboard</a>
+                <a href="/users">All Users</a>
+                <a href="/orders">All Orders</a>
+                <a href="/tokens" aria-current="page">All Tokens</a>
+                <a href="/">Home page</a>
+                {% else %}
+                <a href="/dashboard">My Dashboard</a>
+                <a href="/users">My Profile</a>
+                <a href="/orders">My Orders</a>
+                <a href="/menu">Food Menu</a>
+                <a href="/tokens" aria-current="page">My Tokens</a>
+                <a href="/">Home page</a>
+                {% endif %}
+            </nav>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </aside>
+
+        <main class="dashboard">
+            <h1>{{ "All Tokens" if is_admin else "My Tokens" }}</h1>
+
+            {% if request.query_params.get("ordered") %}
+            <p class="success-message">Order placed. Your token is at the top.</p>
+            {% endif %}
+
+            <div class="token-grid">
+                {% for order in orders %}
+                <div class="token">
+                    <span>Token</span><strong>{{ order.token }}</strong>
+                    {% if is_admin %}<b>{{ order.customer }}</b>{% endif %}
+                    <p>
+                        {{ order.food_name }} × {{ order.quantity }}<br>
+                        Rs. {{ "%.2f"|format(order.total_price) }}<br>
+                        {{ order.order_date }}
+                    </p>
+                </div>
+                {% else %}
+                <p class="empty-message">No tokens yet.</p>
+                {% endfor %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

@@ -3,42 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Texas Food Order</title>
-
     <link rel="icon" type="image/webp" href="/images/icon.webp">
-<link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
-    <script src="https://kit.fontawesome.com/7109ebd684.js"
-        crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+    <script src="https://kit.fontawesome.com/7109ebd684.js" crossorigin="anonymous"></script>
 </head>
-
 <body>
 
     <section class="header">
-
-        <div class=" contents">
-            <h2>Texas Food Order</h2> 
-        </div>
-
         <div class="contents">
-            
+            <h2>Texas Food Order</h2>
         </div>
         <div class="button-group">
-
-            <a href="/login" class="btn-login">
-                Login
-            </a>
-
-            <a href="/signup" class="btn-signup">
-                Sign Up
-            </a>
-
+            <a href="/login" class="btn-login">Login</a>
+            <a href="/signup" class="btn-signup">Sign Up</a>
         </div>
-
     </section>
 
     <main class="container">
-
         <div class="welcome-icon">
             <i class="fa-solid fa-utensils"></i>
         </div>
@@ -51,12 +33,9 @@
             To continue, please log in or create an account.
         </p>
 
-        
-
         <div class="food-strip" aria-hidden="true">
             <span>🥟</span><span>🍜</span><span>🍔</span><span>🍟</span><span>🍕</span><span>🥤</span>
         </div>
-
     </main>
 
     <footer>

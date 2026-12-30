@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu | Texas Food Order</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+</head>
+<body>
+    <header class="header dashboard-header">
+        <div class="contents"><h2>Texas Food Order</h2></div>
+        <span class="role-badge">CUSTOMER</span>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <nav aria-label="Main">
+                <a href="/dashboard">My Dashboard</a>
+                <a href="/users">My Profile</a>
+                <a href="/orders">My Orders</a>
+                <a href="/menu" aria-current="page">Food Menu</a>
+                <a href="/tokens">My Tokens</a>
+                <a href="/">Home page</a>
+            </nav>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </aside>
+
+        <main class="dashboard">
+            <h1>Food Menu</h1>
+
+            <div class="food-grid">
+                {% for food in food_items %}
+                <div class="food-card">
+                    <div class="food-emoji">{{ food.emoji }}</div>
+                    <h3>{{ food.name }}</h3>
+                    <p>{{ food.description }}</p>
+                    <h3 class="food-price">Rs. {{ food.price }}</h3>
+
+                    <form action="/checkout" method="POST">
+                        <input type="hidden" name="food_id" value="{{ food.id }}">
+                        <label>Quantity</label>
+                        <input class="quantity-input" type="number" name="quantity" value="1" min="1" max="20" required>
+                        <button type="submit" class="form-button">Order Now</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

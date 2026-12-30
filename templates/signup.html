@@ -1,78 +1,39 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Sign Up | Texas Food Order</title>
-
-<link rel="stylesheet" href="{{ url_for('static', path='style.css') }}"></head>
-
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
 <body>
 
     <section class="form-container">
-
         <div class="form-card">
-
             <h1>Create Account</h1>
-
-            <p class="subtitle">
-                Register to order your favourite food.
-            </p>
+            <p class="subtitle">Register to order your favourite food.</p>
 
             {% if error %}
                 <p class="error-message">{{ error }}</p>
             {% endif %}
 
             <form action="/signup" method="POST">
-
                 <label>Full Name</label>
-                <input
-                    type="text"
-                    name="full_name"
-                    placeholder="Enter your full name"
-                    required
-                >
+                <input type="text" name="full_name" placeholder="Enter your full name" required>
 
                 <label>Email Address</label>
-                <input
-                    type="email"
-                    name="email"
-                    placeholder="Enter your email"
-                    required
-                >
+                <input type="email" name="email" placeholder="Enter your email" required>
 
                 <label>Phone Number</label>
-                <input
-                    type="tel"
-                    name="phone"
-                    placeholder="Enter your phone number"
-                    required
-                >
+                <input type="tel" name="phone" placeholder="Enter your phone number" required>
 
                 <label>Password</label>
-                <input
-                    type="password"
-                    name="password"
-                    placeholder="Create password"
-                    minlength="6"
-                    required
-                >
+                <input type="password" name="password" placeholder="Create password" minlength="6" required>
 
                 <label>Confirm Password</label>
-                <input
-                    type="password"
-                    name="confirm_password"
-                    placeholder="Confirm password"
-                    minlength="6"
-                    required
-                >
+                <input type="password" name="confirm_password" placeholder="Confirm password" minlength="6" required>
 
-                <button type="submit" class="form-button">
-                    Create Account
-                </button>
-
+                <button type="submit" class="form-button">Create Account</button>
             </form>
 
             <p class="form-bottom">
@@ -81,9 +42,7 @@
             </p>
 
             <a href="/" class="back-link">← Back to Home</a>
-
         </div>
-
     </section>
 
 </body>
