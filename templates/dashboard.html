@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | Texas Food Order</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=2">
 </head>
 <body {% if is_admin %}class="admin"{% endif %}>
     <header class="header dashboard-header">
@@ -16,54 +16,50 @@
         <aside class="sidebar">
             <nav aria-label="Main">
                 {% if is_admin %}
-                <a href="/dashboard" aria-current="page">Admin Dashboard</a>
-                <a href="/users">All Users</a>
-                <a href="/orders">All Orders</a>
-                <a href="/tokens">All Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>Admin Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>All Users</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>All Orders</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>All Tokens</a>
+                <a href="/menu">Manage Menu</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
                 {% else %}
-                <a href="/dashboard" aria-current="page">My Dashboard</a>
-                <a href="/users">My Profile</a>
-                <a href="/orders">My Orders</a>
-                <a href="/menu">Food Menu</a>
-                <a href="/tokens">My Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>My Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>My Profile</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>My Orders</a>
+                <a href="/menu" {% if request.url.path == "/menu" %}aria-current="page"{% endif %}>Food Menu</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>My Tokens</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
                 {% endif %}
             </nav>
             <form action="/logout" method="POST">
                 <button type="submit" class="logout-button">Logout</button>
             </form>
         </aside>
-
         <main class="dashboard">
             <h1>{{ "Admin Dashboard" if is_admin else "My Dashboard" }}</h1>
-            <p class="subtitle">
-                Hello, {{ user_name }}.
-                {{ "All customers’ orders (admin view)." if is_admin else "Here are your orders over time." }}
-            </p>
+<p class="subtitle">Hello, {{ user_name }}. {{ "All customers’ orders (admin view)." if is_admin else "Here are your orders over time." }}</p>
+<div class="stats">
+            <div><span>Orders placed</span><strong>{{ orders|length }}</strong></div>
+            <div><span>Items ordered</span><strong>{{ orders|sum(attribute='quantity') }}</strong></div>
+            <div><span>Total spent</span><strong>Rs. {{ "%.2f"|format(orders|sum(attribute='total_price')) }}</strong></div>
+        </div>
 
-            <div class="stats">
-                <div><span>Orders placed</span><strong>{{ orders|length }}</strong></div>
-                <div><span>Items ordered</span><strong>{{ orders|sum(attribute='quantity') }}</strong></div>
-                <div><span>Total amount</span><strong>Rs. {{ "%.2f"|format(orders|sum(attribute='total_price')) }}</strong></div>
-            </div>
-
-            <div class="chart-card">
-                <div class="tabs">
-                    <a href="/dashboard?period=weekly" {% if period == "weekly" %}aria-current="true"{% endif %}>Weekly</a>
-                    <a href="/dashboard?period=monthly" {% if period == "monthly" %}aria-current="true"{% endif %}>Monthly</a>
-                </div>
-                <p>Orders per {{ "week (last 8 weeks, by start date)" if period == "weekly" else "month (last 6 months)" }}</p>
-                <div class="chart">
-                    {% for bar in chart %}
-                    <div class="bar-col" title="Rs. {{ bar.total|int }}">
-                        <strong>{{ bar.count }}</strong>
-                        <div class="bar" style="height: {{ bar.height }}%"></div>
-                        <span>{{ bar.label }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
+<div class="chart-card">
+    <div class="tabs">
+        <a href="/dashboard?period=weekly" {% if period == "weekly" %}aria-current="true"{% endif %}>Weekly</a>
+        <a href="/dashboard?period=monthly" {% if period == "monthly" %}aria-current="true"{% endif %}>Monthly</a>
+    </div>
+    <p>Orders per {{ "week (last 8 weeks, by start date)" if period == "weekly" else "month (last 6 months)" }}</p>
+    <div class="chart">
+        {% for bar in chart %}
+        <div class="bar-col" title="Rs. {{ bar.total|int }}">
+            <strong>{{ bar.count }}</strong>
+            <div class="bar" style="height: {{ bar.height }}%"></div>
+            <span>{{ bar.label }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
         </main>
     </div>
 </body>

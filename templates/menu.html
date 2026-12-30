@@ -4,50 +4,51 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Menu | Texas Food Order</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=2">
 </head>
-<body>
+<body {% if is_admin %}class="admin"{% endif %}>
     <header class="header dashboard-header">
         <div class="contents"><h2>Texas Food Order</h2></div>
-        <span class="role-badge">CUSTOMER</span>
+        <span class="role-badge">{{ "ADMIN PANEL" if is_admin else "CUSTOMER" }}</span>
     </header>
 
     <div class="layout">
         <aside class="sidebar">
             <nav aria-label="Main">
-                <a href="/dashboard">My Dashboard</a>
-                <a href="/users">My Profile</a>
-                <a href="/orders">My Orders</a>
-                <a href="/menu" aria-current="page">Food Menu</a>
-                <a href="/tokens">My Tokens</a>
-                <a href="/">Home page</a>
+                {% if is_admin %}
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>Admin Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>All Users</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>All Orders</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>All Tokens</a>
+                <a href="/menu">Manage Menu</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
+                {% else %}
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>My Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>My Profile</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>My Orders</a>
+                <a href="/menu" {% if request.url.path == "/menu" %}aria-current="page"{% endif %}>Food Menu</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>My Tokens</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
+                {% endif %}
             </nav>
             <form action="/logout" method="POST">
                 <button type="submit" class="logout-button">Logout</button>
             </form>
         </aside>
-
         <main class="dashboard">
-            <h1>Food Menu</h1>
-
-            <div class="food-grid">
-                {% for food in food_items %}
-                <div class="food-card">
-                    <div class="food-emoji">{{ food.emoji }}</div>
-                    <h3>{{ food.name }}</h3>
-                    <p>{{ food.description }}</p>
-                    <h3 class="food-price">Rs. {{ food.price }}</h3>
-
-                    <form action="/checkout" method="POST">
-                        <input type="hidden" name="food_id" value="{{ food.id }}">
-                        <label>Quantity</label>
-                        <input class="quantity-input" type="number" name="quantity" value="1" min="1" max="20" required>
-                        <button type="submit" class="form-button">Order Now</button>
-                    </form>
-                </div>
-                {% endfor %}
-            </div>
-        </main>
-    </div>
+<h1>{{ "Manage Menu" if is_admin else "Food Menu" }}</h1>
+<input class="search" type="search" placeholder="Search food" aria-label="Search food">
+{% if is_admin %}<form class="row" action="/foods" method="POST"><input name="name" placeholder="New food" required><input name="price" type="number" min="1" placeholder="Price" required><input name="image" placeholder="Image URL" required><button>Add</button></form>{% endif %}
+<div class="food-grid">
+{% for f in foods %}
+<div class="food-card"><img class="photo" {% if f.image.startswith("wiki:") %}data-wiki="{{ f.image[5:] }}"{% else %}src="{{ f.image }}"{% endif %} alt="{{ f.name }}"><h3>{{ f.name }}</h3><h3 class="food-price">Rs. {{ f.price|int }}</h3>
+{% if is_admin %}<form class="row" action="/foods" method="POST"><input type="hidden" name="food_id" value="{{ f.id }}"><input name="name" value="{{ f.name }}" required><input name="price" type="number" min="1" value="{{ f.price|int }}" required><input name="image" value="{{ f.image }}" required><button name="action" value="save">Update</button><button class="danger" name="action" value="delete" formnovalidate>Delete</button></form>
+{% else %}<form action="/checkout" method="POST"><input type="hidden" name="food_id" value="{{ f.id }}"><input class="quantity-input" type="number" name="quantity" value="1" min="1" max="20" aria-label="Quantity"><button class="form-button">Order Now</button></form>{% endif %}
+</div>
+{% endfor %}
+</div>
+</main>
+</div>
+<script src="/static/photos.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Orders | Texas Food Order</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=2">
 </head>
 <body {% if is_admin %}class="admin"{% endif %}>
     <header class="header dashboard-header">
@@ -16,59 +16,39 @@
         <aside class="sidebar">
             <nav aria-label="Main">
                 {% if is_admin %}
-                <a href="/dashboard">Admin Dashboard</a>
-                <a href="/users">All Users</a>
-                <a href="/orders" aria-current="page">All Orders</a>
-                <a href="/tokens">All Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>Admin Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>All Users</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>All Orders</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>All Tokens</a>
+                <a href="/menu">Manage Menu</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
                 {% else %}
-                <a href="/dashboard">My Dashboard</a>
-                <a href="/users">My Profile</a>
-                <a href="/orders" aria-current="page">My Orders</a>
-                <a href="/menu">Food Menu</a>
-                <a href="/tokens">My Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>My Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>My Profile</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>My Orders</a>
+                <a href="/menu" {% if request.url.path == "/menu" %}aria-current="page"{% endif %}>Food Menu</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>My Tokens</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
                 {% endif %}
             </nav>
             <form action="/logout" method="POST">
                 <button type="submit" class="logout-button">Logout</button>
             </form>
         </aside>
-
         <main class="dashboard">
-            <h1>{{ "All Orders" if is_admin else "My Orders" }}</h1>
-
-            {% if orders %}
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Order ID</th>
-                            {% if is_admin %}<th>Customer</th>{% endif %}
-                            <th>Food Name</th>
-                            <th>Quantity</th>
-                            <th>Total Price</th>
-                            <th>Order Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for order in orders %}
-                        <tr>
-                            <td>{{ order.id }}</td>
-                            {% if is_admin %}<td>{{ order.customer }}</td>{% endif %}
-                            <td>{{ order.food_name }}</td>
-                            <td>{{ order.quantity }}</td>
-                            <td>Rs. {{ "%.2f"|format(order.total_price) }}</td>
-                            <td>{{ order.order_date }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <p class="empty-message">No orders yet.</p>
-            {% endif %}
-        </main>
+<h1>{{ "All Orders" if is_admin else "My Orders" }}</h1>
+<div class="table-container"><table>
+<tr><th>Token</th><th>Order</th><th>Delivery</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+{% for o in orders %}
+<tr><td>{{ o.token }}</td><td>{{ o.food_name }} × {{ o.quantity }}<br>{{ o.order_date }}</td>
+<td>{% if is_admin %}{{ o.customer }}<br>{% endif %}{{ o.address }}<br>{{ o.phone }}</td><td>Rs. {{ o.total_price|int }}</td><td>{{ o.status }}</td>
+<td>{% if is_admin or o.status == "Pending" %}<form class="row" action="/orders/{{ o.id }}" method="POST">
+{% if is_admin %}<select name="status">{% for s in ["Pending","Preparing","On the way","Delivered","Cancelled"] %}<option {% if s == o.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+{% else %}<input name="quantity" type="number" min="1" max="20" value="{{ o.quantity }}"><input name="address" value="{{ o.address }}" required>{% endif %}
+<button name="action" value="save">Update</button><button class="danger" name="action" value="delete" formnovalidate>{{ "Delete" if is_admin else "Cancel" }}</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6">No orders yet.</td></tr>{% endfor %}
+</table></div>
+</main>
     </div>
 </body>
 </html>

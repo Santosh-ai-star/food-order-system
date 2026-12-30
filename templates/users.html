@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Users | Texas Food Order</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=2">
 </head>
 <body {% if is_admin %}class="admin"{% endif %}>
     <header class="header dashboard-header">
@@ -16,49 +16,34 @@
         <aside class="sidebar">
             <nav aria-label="Main">
                 {% if is_admin %}
-                <a href="/dashboard">Admin Dashboard</a>
-                <a href="/users" aria-current="page">All Users</a>
-                <a href="/orders">All Orders</a>
-                <a href="/tokens">All Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>Admin Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>All Users</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>All Orders</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>All Tokens</a>
+                <a href="/menu">Manage Menu</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
                 {% else %}
-                <a href="/dashboard">My Dashboard</a>
-                <a href="/users" aria-current="page">My Profile</a>
-                <a href="/orders">My Orders</a>
-                <a href="/menu">Food Menu</a>
-                <a href="/tokens">My Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>My Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>My Profile</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>My Orders</a>
+                <a href="/menu" {% if request.url.path == "/menu" %}aria-current="page"{% endif %}>Food Menu</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>My Tokens</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
                 {% endif %}
             </nav>
             <form action="/logout" method="POST">
                 <button type="submit" class="logout-button">Logout</button>
             </form>
         </aside>
-
         <main class="dashboard">
             <h1>{{ "All Users" if is_admin else "My Profile" }}</h1>
-            {% if not is_admin %}
-            <p class="subtitle">Your account details.</p>
-            {% endif %}
-
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr><th>Name</th><th>Email</th><th>Phone</th><th>Orders</th></tr>
-                    </thead>
-                    <tbody>
-                        {% for u in users %}
-                        <tr>
-                            <td>{{ u.full_name }}</td>
-                            <td>{{ u.email }}</td>
-                            <td>{{ u.phone }}</td>
-                            <td>{{ u.orders }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </main>
+{% if not is_admin %}<p class="subtitle">Your account details.</p>{% endif %}
+<div class="table-container"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Orders</th>{% if is_admin %}<th>Actions</th>{% endif %}</tr></thead>
+    <tbody>{% for u in users %}<tr><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.phone }}</td><td>{{ u.orders }}</td>{% if is_admin %}<td>{% if u.id != request.session.user_id %}<form action="/users/{{ u.id }}/delete" method="POST" onsubmit="return confirm('Delete this user and their orders?')"><button class="danger">Delete</button></form>{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table></div>
+        {% if not is_admin %}{% for u in users %}<form class="chart-card row" action="/profile" method="POST"><input name="full_name" value="{{ u.full_name }}" required><input name="phone" value="{{ u.phone }}" required><input name="password" type="password" minlength="6" placeholder="New password (optional)"><button>Update profile</button></form>{% endfor %}{% endif %}
+</main>
     </div>
 </body>
 </html>

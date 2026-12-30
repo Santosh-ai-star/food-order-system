@@ -30,51 +30,8 @@ ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@texasfood.com").strip().lower
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Admin@12345")
 
 
-# FOOD MENU
-food_items = [
-    {
-        "id": 1,
-        "name": "Chicken Momo",
-        "description": "Delicious steamed chicken dumplings.",
-        "price": 150,
-        "emoji": "🥟"
-    },
-    {
-        "id": 2,
-        "name": "Chicken Chowmein",
-        "description": "Tasty noodles with chicken and vegetables.",
-        "price": 180,
-        "emoji": "🍜"
-    },
-    {
-        "id": 3,
-        "name": "Chicken Burger",
-        "description": "Fresh burger with crispy chicken.",
-        "price": 220,
-        "emoji": "🍔"
-    },
-    {
-        "id": 4,
-        "name": "French Fries",
-        "description": "Crispy and golden potato fries.",
-        "price": 120,
-        "emoji": "🍟"
-    },
-    {
-        "id": 5,
-        "name": "Pizza",
-        "description": "Cheesy pizza with fresh toppings.",
-        "price": 350,
-        "emoji": "🍕"
-    },
-    {
-        "id": 6,
-        "name": "Cold Drink",
-        "description": "Refreshing chilled drink.",
-        "price": 60,
-        "emoji": "🥤"
-    }
-]
+# STARTING MENU (name, price, Wikipedia photo)
+SEED = [('Chicken Momo', 150, 'Momo (food)'), ('Chowmein', 180, 'Chow mein'), ('Chicken Burger', 220, 'Hamburger'), ('French Fries', 120, 'French fries'), ('Pizza', 350, 'Pizza'), ('Fried Rice', 200, 'Fried rice'), ('Biryani', 300, 'Biryani'), ('Fried Chicken', 320, 'Fried chicken'), ('Sandwich', 160, 'Sandwich'), ('Samosa', 60, 'Samosa'), ('Milkshake', 140, 'Milkshake'), ('Cold Drink', 60, 'Soft drink')]
 
 
 # DATABASE CONNECTION
@@ -115,6 +72,25 @@ def create_tables():
 
 
 create_tables()
+
+
+def upgrade_db():
+    conn = get_db()
+    conn.execute("CREATE TABLE IF NOT EXISTS foods (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, price REAL, image TEXT)")
+    have = [c["name"] for c in conn.execute("PRAGMA table_info(orders)")]
+    for col in ("address TEXT DEFAULT ''", "phone TEXT DEFAULT ''", "status TEXT DEFAULT 'Pending'", "token INTEGER"):
+        if col.split()[0] not in have:
+            conn.execute(f"ALTER TABLE orders ADD COLUMN {col}")
+    conn.execute("""UPDATE orders SET token = (SELECT COUNT(*) FROM orders x
+        WHERE date(x.order_date,'localtime') = date(orders.order_date,'localtime') AND x.id <= orders.id)
+        WHERE token IS NULL""")
+    if not conn.execute("SELECT 1 FROM foods").fetchone():
+        conn.executemany("INSERT INTO foods (name, price, image) VALUES (?, ?, 'wiki:' || ?)", SEED)
+    conn.commit()
+    conn.close()
+
+
+upgrade_db()
 
 
 # PASSWORD HASHING
@@ -308,12 +284,9 @@ def get_orders(request):
     # Token = the order's position among all orders placed that day
     conn = get_db()
     orders = conn.execute("""
-        SELECT o.id, o.food_name, o.quantity, o.total_price,
-               u.full_name AS customer,
-               datetime(o.order_date, 'localtime') AS order_date,
-               (SELECT COUNT(*) FROM orders x
-                WHERE date(x.order_date, 'localtime') = date(o.order_date, 'localtime')
-                  AND x.id <= o.id) AS token
+        SELECT o.id, o.food_name, o.quantity, o.total_price, o.address, o.phone,
+               o.status, o.token, u.full_name AS customer,
+               datetime(o.order_date, 'localtime') AS order_date
         FROM orders o JOIN users u ON u.id = o.user_id
         WHERE ? OR o.user_id = ?
         ORDER BY o.id DESC
@@ -361,7 +334,7 @@ def dashboard(request: Request, period: str = "weekly"):
     if "user_id" not in request.session:
         return RedirectResponse(url="/login", status_code=303)
     period = "monthly" if period == "monthly" else "weekly"
-    orders = get_orders(request)
+    orders = [o for o in get_orders(request) if o["status"] != "Cancelled"]
     return render(request, "dashboard.html", orders=orders, period=period,
                   chart=build_chart(orders, period),
                   user_name=request.session["user_name"])
@@ -372,11 +345,25 @@ def orders_page(request: Request):
     return render(request, "orders.html")
 
 
+def query(sql, args=()):
+    conn = get_db()
+    rows = conn.execute(sql, args).fetchall()
+    conn.commit()
+    conn.close()
+    return rows
+
+
+def go(url):
+    return RedirectResponse(url=url, status_code=303)
+
+
+def logged_in(request):
+    return bool(query("SELECT 1 FROM users WHERE id = ?", (request.session.get("user_id"),)))
+
+
 @app.get("/menu")
 def menu_page(request: Request):
-    if is_admin(request):
-        return RedirectResponse(url="/dashboard", status_code=303)
-    return render(request, "menu.html", food_items=food_items)
+    return render(request, "menu.html", foods=query("SELECT * FROM foods ORDER BY name"))
 
 
 @app.get("/tokens")
@@ -393,7 +380,7 @@ def users_page(request: Request):
     admin = is_admin(request)
     conn = get_db()
     users = conn.execute("""
-        SELECT u.full_name, u.email, u.phone, COUNT(o.id) AS orders
+        SELECT u.id, u.full_name, u.email, u.phone, COUNT(o.id) AS orders
         FROM users u LEFT JOIN orders o ON o.user_id = u.id
         WHERE ? OR u.id = ?
         GROUP BY u.id
@@ -402,81 +389,87 @@ def users_page(request: Request):
     return render(request, "users.html", users=users)
 
 
-# CHECKOUT PAGE
+# CHECKOUT AND ORDER
 @app.post("/checkout")
 def checkout(request: Request, food_id: int = Form(...), quantity: int = Form(...)):
-    if "user_id" not in request.session:
-        return RedirectResponse(url="/login", status_code=303)
-    if is_admin(request):
-        return RedirectResponse(url="/dashboard", status_code=303)
-
-    food = next((item for item in food_items if item["id"] == food_id), None)
-    if food is None or quantity < 1 or quantity > 20:
-        return RedirectResponse(url="/menu", status_code=303)
-
-    return templates.TemplateResponse(
-        request=request,
-        name="checkout.html",
-        context={"food": food, "quantity": quantity, "total": food["price"] * quantity}
-    )
+    food = query("SELECT * FROM foods WHERE id = ?", (food_id,))
+    if not logged_in(request) or is_admin(request) or not food or not 1 <= quantity <= 20:
+        return go("/menu")
+    user = query("SELECT phone FROM users WHERE id = ?", (request.session["user_id"],))[0]
+    return render(request, "checkout.html", food=food[0], quantity=quantity,
+                  total=food[0]["price"] * quantity, phone=user["phone"])
 
 
-# PLACE FOOD ORDER
 @app.post("/order")
-def place_order(
-    request: Request,
-    food_id: int = Form(...),
-    quantity: int = Form(...)
-):
+def place_order(request: Request, food_id: int = Form(...), quantity: int = Form(...),
+                address: str = Form(...), phone: str = Form(...)):
+    food = query("SELECT * FROM foods WHERE id = ?", (food_id,))
+    if not logged_in(request) or is_admin(request) or not food or not 1 <= quantity <= 20 or not address.strip():
+        return go("/menu")
+    query("""INSERT INTO orders (user_id, food_name, quantity, total_price, address, phone, token)
+             VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(token), 0) + 1 FROM orders
+             WHERE date(order_date,'localtime') = date('now','localtime')))""",
+          (request.session["user_id"], food[0]["name"], quantity, food[0]["price"] * quantity,
+           address.strip(), phone.strip()))
+    return go("/tokens?ordered=1")
 
-    if "user_id" not in request.session:
-        return RedirectResponse(
-            url="/login",
-            status_code=303
-        )
 
+# UPDATE AND DELETE
+@app.post("/orders/{order_id}")
+def change_order(request: Request, order_id: int, action: str = Form(...), status: str = Form(""),
+                 quantity: int = Form(1), address: str = Form("")):
+    if not logged_in(request):
+        return go("/login")
     if is_admin(request):
-        return RedirectResponse(url="/dashboard", status_code=303)
+        if action == "delete":
+            query("DELETE FROM orders WHERE id = ?", (order_id,))
+        elif status in ("Pending", "Preparing", "On the way", "Delivered", "Cancelled"):
+            query("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
+    else:
+        # Customers can change only their own orders, and only while pending
+        where = " WHERE id = ? AND user_id = ? AND status = 'Pending'"
+        ids = (order_id, request.session["user_id"])
+        if action == "delete":
+            query("UPDATE orders SET status = 'Cancelled'" + where, ids)
+        elif 1 <= quantity <= 20 and address.strip():
+            query("UPDATE orders SET total_price = total_price / quantity * ?, quantity = ?, address = ?" + where,
+                  (quantity, quantity, address.strip(), *ids))
+    return go("/orders")
 
-    if quantity < 1 or quantity > 20:
-        return RedirectResponse(
-            url="/menu",
-            status_code=303
-        )
 
-    food = next(
-        (item for item in food_items if item["id"] == food_id),
-        None
-    )
+@app.post("/profile")
+def update_profile(request: Request, full_name: str = Form(...), phone: str = Form(...), password: str = Form("")):
+    if not logged_in(request) or is_admin(request):
+        return go("/users")
+    uid = request.session["user_id"]
+    if full_name.strip():
+        query("UPDATE users SET full_name = ?, phone = ? WHERE id = ?", (full_name.strip(), phone.strip(), uid))
+        request.session["user_name"] = full_name.strip()
+    if len(password) >= 6:
+        query("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(password), uid))
+    return go("/users")
 
-    if food is None:
-        return RedirectResponse(
-            url="/menu",
-            status_code=303
-        )
 
-    total = food["price"] * quantity
+@app.post("/users/{user_id}/delete")
+def delete_user(request: Request, user_id: int):
+    if is_admin(request) and user_id != request.session["user_id"]:
+        query("DELETE FROM orders WHERE user_id = ?", (user_id,))
+        query("DELETE FROM users WHERE id = ?", (user_id,))
+    return go("/users")
 
-    conn = get_db()
 
-    conn.execute("""
-        INSERT INTO orders
-        (user_id, food_name, quantity, total_price)
-        VALUES (?, ?, ?, ?)
-    """, (
-        request.session["user_id"],
-        food["name"],
-        quantity,
-        total
-    ))
-
-    conn.commit()
-    conn.close()
-
-    return RedirectResponse(
-        url="/tokens?ordered=1",
-        status_code=303
-    )
+@app.post("/foods")
+def save_food(request: Request, action: str = Form("save"), food_id: int = Form(0),
+              name: str = Form(""), price: float = Form(0), image: str = Form("")):
+    if is_admin(request):
+        if action == "delete":
+            query("DELETE FROM foods WHERE id = ?", (food_id,))
+        elif name.strip() and price > 0:
+            if food_id:
+                query("UPDATE foods SET name = ?, price = ?, image = ? WHERE id = ?", (name, price, image, food_id))
+            else:
+                query("INSERT INTO foods (name, price, image) VALUES (?, ?, ?)", (name, price, image))
+    return go("/menu")
 
 
 # LOGOUT

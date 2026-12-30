@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout | Texas Food Order</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=2">
 </head>
 <body>
     <header class="header dashboard-header">
@@ -15,33 +15,29 @@
     <div class="layout">
         <aside class="sidebar">
             <nav aria-label="Main">
-                <a href="/dashboard">My Dashboard</a>
-                <a href="/users">My Profile</a>
-                <a href="/orders">My Orders</a>
-                <a href="/menu">Food Menu</a>
-                <a href="/tokens">My Tokens</a>
-                <a href="/">Home page</a>
+                <a href="/dashboard" {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %}>My Dashboard</a>
+                <a href="/users" {% if request.url.path == "/users" %}aria-current="page"{% endif %}>My Profile</a>
+                <a href="/orders" {% if request.url.path == "/orders" %}aria-current="page"{% endif %}>My Orders</a>
+                <a href="/menu" {% if request.url.path == "/menu" %}aria-current="page"{% endif %}>Food Menu</a>
+                <a href="/tokens" {% if request.url.path == "/tokens" %}aria-current="page"{% endif %}>My Tokens</a>
+                <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home page</a>
             </nav>
             <form action="/logout" method="POST">
                 <button type="submit" class="logout-button">Logout</button>
             </form>
         </aside>
-
         <main class="dashboard">
             <h1>Checkout</h1>
-
             <div class="chart-card">
-                <h3>{{ food.emoji }} {{ food.name }}</h3>
+                <h3>{{ food.name }}</h3>
                 <p>Price: Rs. {{ food.price }}</p>
                 <p>Quantity: {{ quantity }}</p>
                 <h2>Total: Rs. {{ total }}</h2>
-
                 <form action="/order" method="POST">
                     <input type="hidden" name="food_id" value="{{ food.id }}">
                     <input type="hidden" name="quantity" value="{{ quantity }}">
-                    <button type="submit" class="form-button">Confirm Order</button>
+                    <label>Delivery address</label><textarea name="address" required></textarea><label>Phone</label><input name="phone" value="{{ phone }}" required><p>Payment: cash on delivery</p><button type="submit" class="form-button">Confirm Order</button>
                 </form>
-
                 <a href="/menu" class="back-link">← Back to Menu</a>
             </div>
         </main>
