@@ -27,7 +27,9 @@ templates = Jinja2Templates(directory="templates")
 
 # ADMIN LOGIN (change the password before putting the site online)
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@texasfood.com").strip().lower()
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Admin@12345")
+# On Vercel there is no default password: set ADMIN_PASSWORD in the project settings
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") or (
+    secrets.token_hex(16) if os.environ.get("VERCEL") else "Admin@12345")
 
 
 # STARTING MENU (name, price, Wikipedia photo)
@@ -36,7 +38,8 @@ SEED = [('Chicken Momo', 150, 'Momo (food)'), ('Chowmein', 180, 'Chow mein'), ('
 
 # DATABASE CONNECTION
 def get_db():
-    conn = sqlite3.connect("users.db")
+    # Vercel can only write to /tmp, and data there is temporary
+    conn = sqlite3.connect("/tmp/users.db" if os.environ.get("VERCEL") else "users.db")
     conn.row_factory = sqlite3.Row
     return conn
 
